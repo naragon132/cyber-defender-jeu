@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYBER DEFENDER 8.1 — Service de nuit</title>
+<meta name="description" content="Simulateur immersif de technicien en cybersécurité 3D : protégez l'entreprise pendant un service de nuit.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="night.css">
+</head>
+<body>
+
+<canvas id="jeu-canvas" aria-label="Environnement 3D de Cyber Defender"></canvas>
+
+<div id="reveal" hidden><span>DÉCOUVERTE · ESPACE POUR PASSER</span><strong></strong></div>
+<div id="critical" hidden role="alert">
+<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M50 4C-1 4-6 68 23 71L27 91H73L77 71C106 68 101 4 50 4ZM17 41Q38 41 43 53Q38 70 21 59ZM83 41Q62 41 57 53Q62 70 79 59ZM50 56L42 70H58ZM36 78V91H41V78ZM48 78V91H53V78ZM60 78V91H65V78Z"/></svg>
+<div><b>ALERTE CRITIQUE</b><p></p></div></div>
+<div id="field" hidden role="dialog" aria-modal="true" aria-labelledby="field-title">
+<section><div class="unit" id="field-tag"></div><h2 id="field-title"></h2><p id="field-text"></p><div id="field-content"></div>
+<button class="bouton" id="field-close">Fermer · Échap</button></section></div>
+<div id="sleep" hidden role="dialog" aria-modal="true" aria-labelledby="sleep-title"><section>
+<div class="unit">FIN DE SERVICE / REPOS</div>
+<h2 id="sleep-title"></h2><p id="sleep-stats"></p><p id="sleep-next"></p>
+<div id="sleep-actions" hidden><button class="bouton bouton--principal" id="wake">Commencer la nuit suivante</button>
+<button class="bouton" id="finish-campaign">Clôturer la campagne</button></div>
+</section></div>
+<div id="passage"></div><div id="aura"></div>
+<div id="awakening" hidden><div>LE GRAAL DE LA CYBERSÉCURITÉ</div><p>Tu ouvres les yeux. La coupe est encore là.</p><small>ESPACE  /  PASSER</small></div>
+<div id="notifications" class="notifications" role="status" aria-live="polite"></div>
+
+<!-- ===================== HUD HORS ORDINATEUR (3D FPS) ===================== -->
+<div id="hud-fps" class="hud-fps" hidden>
+  <div id="relic" hidden>♛ &nbsp; Graal de la Cybersécurité</div>
+<div id="chief" hidden><strong></strong><progress max="1"></progress><small></small></div><div id="condition" hidden></div><div id="knight" hidden><strong>CHEVALIER</strong><span id="seals"></span>
+<div class="powers"><span id="KeyF"></span><span id="KeyC"></span><span id="KeyV"></span><span id="KeyX"></span><span id="KeyL"></span></div>
+<small>Clic ou J · Épée &nbsp; G · Emote &nbsp; R · Retour &nbsp; I · Journal</small></div>
+<div id="night"><strong id="night-clock"></strong><progress id="night-progress" max="1"></progress></div>
+<div class="hud-haut">
+    <div class="hud-pilule">
+      <span>Missions <strong id="hud-tour">0</strong>/<span class="target-count">3</span></span>
+      <span class="hud-sep">•</span>
+      <span>Budget : <strong id="hud-budget">1000 €</strong></span>
+      <span class="hud-sep">•</span>
+      <span id="hud-zone" class="hud-zone">Bureau du technicien</span>
+    </div>
+    <div class="hud-pilule hud-objectif" id="hud-objectif">Office · Parlez aux collègues qui lèvent la main.</div>
+  </div>
+
+  <div id="hud-pointer-hint" class="hud-pointer-hint" hidden>
+    Cliquez dans la scène pour verrouiller la souris • ZQSD/WASD : déplacer • Maj : courir • E : interagir • P pour la pause
+  </div>
+
+  <div id="tools-hud"><span id="tool-name"></span><span id="tool-task"></span></div>
+  <div id="risk" hidden><span></span><progress max="100"></progress></div>
+  <div id="hud-viseur" class="hud-viseur" aria-hidden="true"></div>
+
+  <div id="hud-interaction" class="hud-interaction" hidden>
+    <div class="hud-interact-ligne">
+      <strong id="hud-interact-nom">Objet</strong>
+      <span id="hud-interact-badge" class="badge" hidden></span>
+    </div>
+    <p id="hud-interact-prompt" class="hud-interact-prompt">[E] Interagir</p>
+    <p id="hud-interact-detail" class="hud-interact-detail" hidden></p>
+  </div>
+</div>
+
+<!-- ===================== MENU PAUSE / PARAMÈTRES 3D ===================== -->
+<div id="pause-overlay" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pause-titre">
+  <div class="modal-carte pause-carte">
+    <h2 id="pause-titre">Pause — Service de nuit</h2>
+    <p class="pause-aide">Déplacements : ZQSD / WASD • Sprint : Maj • Interagir : E • Outils · T • Journal · I • Emote · G ou 1–6 • Quitter PC : Échap</p>
+
+    <div class="champ">
+      <label for="pause-qualite">Qualité graphique</label>
+      <select id="pause-qualite">
+        <option value="faible">Faible</option>
+        <option value="moyen" selected>Moyen</option>
+        <option value="eleve">Élevé</option>
+      </select>
+    </div>
+
+    <div class="champ champ-audio">
+      <label for="pause-volume">Volume sonore : <span id="pause-volume-val">50 %</span></label>
+      <div class="audio-ligne">
+        <input type="range" id="pause-volume" min="0" max="100" value="50">
+        <label class="audio-muet"><input type="checkbox" id="pause-muet"> Muet</label>
+      </div>
+    </div>
+
+    <div class="champ champ-audio">
+      <label for="pause-sensibilite">Sensibilité souris : <span id="pause-sensibilite-val">1.0</span></label>
+      <div class="audio-ligne">
+        <input type="range" id="pause-sensibilite" min="20" max="250" value="100">
+        <label class="audio-muet"><input type="checkbox" id="pause-inverser-y"> Inverser Y</label>
+      </div>
+    </div>
+
+    <div class="champ champ-audio">
+      <label for="pause-fov">Champ de vision (FOV) : <span id="pause-fov-val">70°</span></label>
+      <div class="audio-ligne">
+        <input type="range" id="pause-fov" min="60" max="100" value="70">
+        <label class="audio-muet"><input type="checkbox" id="pause-headbob" checked> Tête</label>
+      </div>
+    </div>
+
+    <div class="champ champ-options-inline">
+      <label class="audio-muet"><input type="checkbox" id="pause-devmode"> Mode développeur</label>
+    </div>
+
+    <div id="dev-panel" class="dev-panel" hidden>
+      <p class="dev-titre">Outils développeur</p>
+      <div class="dev-grille">
+        <button type="button" id="btn-dev-blackhat" class="bouton bouton--mini">Black Hat</button>
+        <button type="button" id="btn-dev-sr-cables" class="bouton bouton--mini">SR : Câbles</button>
+        <button type="button" id="btn-dev-sr-parts" class="bouton bouton--mini">SR : Pièces</button>
+        <button type="button" id="btn-dev-sr-reboot" class="bouton bouton--mini">SR : Reboot</button>
+        <button type="button" id="btn-dev-sr-thermal" class="bouton bouton--mini">SR : Thermique</button>
+      </div>
+    </div>
+
+    <div class="pause-actions">
+      <div class="pause-actions-ligne"><button id="save-now" class="bouton">Sauvegarder</button><button id="export-save" class="bouton">Exporter en JSON</button></div>
+      <div class="slots"><select id="book" aria-label="Point manuel"></select><button class="bouton" id="book-write">Créer un point</button></div><small id="save-state" role="status"></small>
+      <button type="button" id="btn-pause-reprendre" class="bouton bouton--principal">Reprendre</button>
+      <div class="pause-actions-ligne">
+        <button type="button" id="btn-pause-regles" class="bouton bouton--secondaire">Règles</button>
+        <button type="button" id="btn-pause-lexique" class="bouton bouton--secondaire">Lexique</button>
+      </div>
+      <button type="button" id="btn-pause-quitter" class="bouton bouton--danger">Retour à l'accueil</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TERMINAL MAINTENANCE SERVEUR ===================== -->
+<div id="server-repair-overlay" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="sr-titre">
+  <div class="modal-carte sr-carte">
+    <div class="sr-entete">
+      <span class="entete-led sr-led" aria-hidden="true"></span>
+      <div>
+        <h2 id="sr-titre">Maintenance Serveur</h2>
+        <p id="sr-sous-titre" class="sr-sous-titre"></p>
+      </div>
+    </div>
+    <div id="sr-body" class="sr-body"></div>
+    <p role="status" id="sr-status" class="sr-status"></p>
+    <button type="button" id="btn-sr-quitter" class="bouton bouton--secondaire">Interrompre · tentative remise à zéro</button>
+  </div>
+</div>
+
+<!-- ===================== ÉCRAN ACCUEIL ===================== -->
+<section id="ecran-accueil" class="ecran ecran-accueil">
+  <div class="accueil-carte">
+  <div class="loadout">
+    <div class="unit"><span>ÉQUIPEMENT</span><span id="costume"></span></div>
+    <canvas id="portrait" width="600" height="600" aria-label="Aperçu 3D du technicien"></canvas>
+    <div id="skins" aria-label="Tenues"></div>
+    <div class="kit"><label>Accessoire<select id="gear"><option>Aucun</option><option>Casque radio</option><option>Visière</option><option>Casquette</option></select></label>
+    <label>Orientation<input id="turn" type="range" min="-180" max="180" value="-18"></label></div>
+    <label for="gesture">Emote favorite · touche G</label>
+    <select id="gesture"><option>Salut</option><option>Victoire</option><option>Danse</option><option>Radio</option><option>Révérence</option><option>Boxe</option></select>
+    <button class="bouton" id="preview">Voir l’emote</button>
+  </div>
+  <div class="session">
+    <header class="sigil"><p class="accueil-badge">SERVICE DE NUIT   /   8.1</p>
+    <h1>CYBER <span>DEFENDER</span></h1>
+    <p class="accueil-slogan">Les trois passages</p></header>
+
+    <div class="champ">
+      <label for="select-difficulte">Difficulté</label>
+      <select id="select-difficulte">
+        <option value="facile">Facile</option>
+        <option value="normal" selected>Normal</option>
+        <option value="expert">Expert</option>
+      </select>
+    </div>
+
+    <details><summary>Paramètres du jeu</summary>
+    <div class="champ">
+      <label for="select-qualite">Qualité graphique</label>
+      <select id="select-qualite">
+        <option value="faible">Faible (performances max)</option>
+        <option value="moyen" selected>Moyen (recommandé)</option>
+        <option value="eleve">Élevé (ombres douces)</option>
+      </select>
+    </div>
+
+    <div class="champ champ-audio">
+      <label for="accueil-volume">Volume sonore : <span id="accueil-volume-val">50 %</span></label>
+      <div class="audio-ligne">
+        <input type="range" id="accueil-volume" min="0" max="100" value="50">
+        <label class="audio-muet"><input type="checkbox" id="accueil-muet"> Muet</label>
+      </div>
+    </div>
+
+    <div class="champ champ-audio">
+      <label for="accueil-sensibilite">Sensibilité souris : <span id="accueil-sensibilite-val">1.0</span></label>
+      <div class="audio-ligne">
+        <input type="range" id="accueil-sensibilite" min="20" max="250" value="100">
+        <label class="audio-muet"><input type="checkbox" id="accueil-inverser-y"> Inverser Y</label>
+      </div>
+    </div>
+
+    <div class="champ champ-audio">
+      <label for="accueil-fov">Champ de vision (FOV) : <span id="accueil-fov-val">70°</span></label>
+      <div class="audio-ligne">
+        <input type="range" id="accueil-fov" min="60" max="100" value="70">
+        <label class="audio-muet"><input type="checkbox" id="accueil-headbob" checked> Tête</label>
+      </div>
+    </div>
+
+    <div class="champ champ-options-inline">
+      <label class="audio-muet"><input type="checkbox" id="accueil-devmode"> Mode développeur</label>
+    </div>
+
+    </details>
+    <p id="save-summary" hidden></p>
+    <button hidden id="resume" class="bouton bouton--principal">Continuer</button>
+    <button type="button" id="btn-nouvelle-partie" class="bouton bouton--principal">Jouer</button>
+
+    <details class="backups"><summary>Points de reprise et réinitialisation</summary><div id="bookmarks"></div>
+<button class="bouton bouton--danger" id="purge">Réinitialiser le jeu</button></details>
+<label class="save-import">Importer une sauvegarde<input type="file" id="import-save" accept=".json,application/json"></label>
+    <div id="meilleurs-scores-accueil" class="accueil-scores" aria-live="polite"></div>
+
+    <div class="accueil-liens">
+      <button type="button" id="btn-regles" class="bouton bouton--secondaire">Règles</button>
+      <button type="button" id="btn-lexique-accueil" class="bouton bouton--secondaire">Lexique</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- ===================== ÉCRAN JEU (INTERFACE ORDINATEUR) ===================== -->
+<section id="ecran-jeu" class="ecran ecran-ordinateur" hidden>
+  <div class="ordinateur-cadre">
+    <header class="entete">
+      <span class="entete-led" aria-hidden="true"></span>
+      <span class="entete-titre"><span id="pc-clock"></span></span>
+      <span class="entete-info">Missions <strong id="info-tour">0</strong>/<span class="target-count">3</span></span>
+      <span class="entete-info" id="info-phase">Prévention</span>
+      <span class="entete-info entete-info--discrete" id="info-difficulte">Normal</span>
+      <span class="entete-info">XP : <strong id="info-xp">0</strong></span>
+      <span class="entete-spacer"></span>
+      <button type="button" id="btn-lexique-jeu" class="bouton bouton--mini">Lexique</button>
+      <button type="button" id="btn-quitter-ordinateur" class="bouton bouton--mini bouton--cyan">Quitter l'ordinateur [Échap]</button>
+      <button type="button" id="btn-accueil-jeu" class="bouton bouton--mini">Retour au lobby</button>
+    </header>
+
+    <!-- Bannières d'alertes temps réel sur le poste -->
+    <div id="pc-blackhat-banner" class="pc-alerte pc-alerte--rouge" hidden>
+      <span><strong>ALERTE — INTRUSION DÉTECTÉE :</strong> attaque Black Hat en cours sur le réseau !</span>
+      <button type="button" id="btn-ouvrir-blackhat" class="bouton bouton--mini bouton--danger">Ouvrir Moniteur Réseau</button>
+    </div>
+    <div id="pc-server-banner" class="pc-alerte pc-alerte--orange" hidden>
+      <span><strong>PANNE MATÉRIELLE — Intervention requise en salle serveur :</strong> quittez l'ordinateur et inspectez la baie rouge.</span>
+    </div>
+
+    <!-- Fenêtre intégrée : Mini-jeu Black Hat Attack -->
+    <div id="blackhat-overlay" class="bh-overlay" hidden role="region" aria-label="Surveillance réseau Black Hat">
+      <div class="bh-fenetre">
+        <div class="bh-entete">
+          <div>
+            <strong>MONITEUR RÉSEAU v8.1 — ALERTE INTRUSION</strong>
+            <div id="bh-protections-text" class="bh-sub"></div>
+          </div>
+          <div class="bh-entete-droite">
+            <span class="bh-timer">Temps : <strong id="bh-timer-text">30 s</strong></span>
+            <button type="button" id="btn-bh-reduire" class="bouton bouton--mini">Réduire</button>
+          </div>
+        </div>
+        <div class="barre-conteneur bh-barre"><div id="bh-timer-bar" class="barre-remplissage" style="width:100%"></div></div>
+        <div id="bh-stats-text" class="bh-stats"></div>
+
+        <div class="bh-grille">
+          <div id="bh-network-map" class="bh-network-map"></div>
+          <div class="bh-sidebar">
+            <div id="bh-selected-info" class="bh-selected-info">Sélectionnez un nœud en alerte.</div>
+            <div id="bh-actions" class="bh-actions"></div>
+            <div class="bh-legende">
+              <p><strong>Guide rapide :</strong> Intrusion/Phishing → Bloquer • Malware → Quarantaine • Rançongiciel/Ver → Isoler • DDoS → Filtrer • Légitime → Autoriser.</p>
+            </div>
+            <div id="bh-log" class="bh-log"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="masque-visuellement">Terminal de sécurité</h2>
+
+    <div class="jeu-grille">
+
+      <!-- ZONE GAUCHE : tableau de bord -->
+      <aside class="zone zone-gauche" aria-label="Tableau de bord de sécurité">
+        <svg class="infra-visuel" viewBox="0 0 240 150" role="img" aria-label="Schéma de l'infrastructure informatique">
+          <title>Infrastructure de l'entreprise</title>
+          <g id="infra-cadenas" class="infra-groupe" data-statut="ok">
+            <line x1="60" y1="45" x2="40" y2="112"></line>
+            <line x1="60" y1="45" x2="90" y2="112"></line>
+            <line x1="180" y1="45" x2="150" y2="112"></line>
+            <line x1="60" y1="45" x2="180" y2="45"></line>
+            <g transform="translate(108,58)">
+              <rect x="0" y="9" width="16" height="12" rx="2"></rect>
+              <path d="M2,9 V5 a6,6 0 0 1 12,0 V9" fill="none" stroke-width="2.5"></path>
+            </g>
+          </g>
+          <g class="infra-postes">
+            <rect x="30" y="112" width="20" height="14" rx="2"></rect>
+            <rect x="80" y="112" width="20" height="14" rx="2"></rect>
+            <rect x="140" y="112" width="20" height="14" rx="2"></rect>
+          </g>
+          <g id="infra-serveur" class="infra-groupe" data-statut="ok" transform="translate(40,14)">
+            <rect x="0" y="0" width="40" height="32" rx="3"></rect>
+            <line x1="6" y1="8" x2="34" y2="8"></line>
+            <line x1="6" y1="16" x2="34" y2="16"></line>
+            <line x1="6" y1="24" x2="34" y2="24"></line>
+          </g>
+          <g id="infra-bdd" class="infra-groupe" data-statut="ok" transform="translate(155,11)">
+            <ellipse cx="20" cy="6" rx="20" ry="6"></ellipse>
+            <path d="M0,6 V28 a20,6 0 0 0 40,0 V6"></path>
+            <ellipse cx="20" cy="28" rx="20" ry="6"></ellipse>
+          </g>
+        </svg>
+
+        <div class="indicateur">
+          <div class="indicateur-entete">
+            <span class="indicateur-nom">Disponibilité</span>
+            <span class="indicateur-valeur" id="valeur-disponibilite" data-indicateur="disponibilite">100</span>
+          </div>
+          <div class="barre-conteneur" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="barre-remplissage" id="barre-disponibilite" style="width:100%"></div>
+          </div>
+        </div>
+
+        <div class="indicateur">
+          <div class="indicateur-entete">
+            <span class="indicateur-nom">Intégrité</span>
+            <span class="indicateur-valeur" id="valeur-integrite" data-indicateur="integrite">100</span>
+          </div>
+          <div class="barre-conteneur" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="barre-remplissage" id="barre-integrite" style="width:100%"></div>
+          </div>
+        </div>
+
+        <div class="indicateur">
+          <div class="indicateur-entete">
+            <span class="indicateur-nom">Confidentialité</span>
+            <span class="indicateur-valeur" id="valeur-confidentialite" data-indicateur="confidentialite">100</span>
+          </div>
+          <div class="barre-conteneur" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="barre-remplissage" id="barre-confidentialite" style="width:100%"></div>
+          </div>
+        </div>
+
+        <div class="dashboard-budget">
+          <span>Budget</span>
+          <strong id="valeur-budget">1 000 €</strong>
+        </div>
+
+        <div class="dashboard-section">
+          <h3>Protections actives</h3>
+          <div id="liste-protections-possedees"></div>
+        </div>
+      </aside>
+
+      <!-- ZONE CENTRALE : événement en cours -->
+      <main class="zone zone-centrale" aria-label="Événement en cours">
+        <div id="pc-rest" hidden>
+          <h2>Veille active</h2>
+          <p id="pc-brief">Aucun dossier en attente. Les alertes vous parviendront sur le terrain.</p>
+          <div class="plan">
+            <div class="unit">PLAN DU SITE &nbsp; / &nbsp; NORD ↑</div>
+            <svg viewBox="0 0 640 286" role="img" aria-label="Le bureau est entre la ruelle, à l’ouest, et le couloir, à l’est. La rue mène au Data Cafe, à l’Atelier et au Cyber Shop.">
+              <g fill="none" stroke="#60969e" stroke-width="4">
+                <path d="M66 70 V143 H575 M322 64 V220 M449 64 V143 H493 V220"/>
+              </g>
+              <g stroke="#39586a" stroke-width="1.5" fill="#132638">
+                <rect x="5" y="12" width="176" height="60" rx="8" fill="#113334" stroke="#477c76"/>
+                <rect x="5" y="113" width="122" height="60" rx="8"/>
+                <rect x="149" y="113" width="102" height="60" rx="8" stroke="#33d7ef" fill="#0a3949"/>
+                <rect x="264" y="12" width="116" height="60" rx="8"/>
+                <rect x="273" y="118" width="98" height="50" rx="8"/>
+                <rect x="264" y="214" width="116" height="60" rx="8"/>
+                <rect x="391" y="12" width="116" height="60" rx="8"/>
+                <rect x="412" y="118" width="90" height="50" rx="8"/>
+                <rect x="435" y="214" width="116" height="60" rx="8"/>
+                <rect x="526" y="113" width="110" height="60" rx="8"/>
+              </g>
+              <g fill="#e1f3fc" font-size="17" font-weight="600" text-anchor="middle" dominant-baseline="central">
+                <text x="93" y="42" fill="#acf2cc">Forêt des Cendres</text><text x="66" y="143">Ruelle</text>
+                <text x="200" y="135">Bureau</text><text x="200" y="155" font-size="13" fill="#43eeff">VOUS</text>
+                <text x="322" y="42">Serveurs</text><text x="322" y="143">Couloir</text><text x="322" y="244">Office</text>
+                <text x="449" y="42">Data Cafe</text><text x="457" y="143">Rue</text>
+                <text x="493" y="244">Atelier 24</text><text x="581" y="143">Cyber Shop</text>
+              </g>
+            </svg>
+          </div>
+          <p id="pc-report"></p>
+          <p id="pc-goal"></p>
+        </div>
+        <div id="pc-case"><div class="evenement-entete">
+          <span class="badge badge--axe" id="evenement-axe-badge">Prévention</span>
+          <span class="badge badge--difficulte" id="evenement-difficulte-badge">Niveau 1/5</span>
+        </div>
+        <h2 id="evenement-titre">Titre de l'événement</h2>
+        <p id="evenement-description">Description de l'événement.</p>
+        <div id="evenement-indicateurs" class="evenement-indicateurs"></div>
+
+        <ul id="liste-decisions" class="liste-decisions"></ul>
+
+        <div id="panneau-resultat" class="panneau-resultat" hidden tabindex="-1">
+          <span class="badge" id="resultat-qualite-badge">Optimal</span>
+          <p id="resultat-explication-decision"></p>
+          <ul id="resultat-effets" class="liste-effets"></ul>
+          <p class="panneau-resultat-pedagogie" id="resultat-explication-pedagogique"></p>
+        </div>
+
+        <button type="button" id="btn-tour-suivant" class="bouton bouton--principal" hidden>Archiver le dossier</button></div>
+      </main>
+
+      <!-- ZONE DROITE : boutique physique (catalogue) et journal -->
+      <aside class="zone zone-droite" aria-label="Catalogue boutique et journal des événements">
+        <div class="dashboard-section">
+          <h3>Boutique physique (Rue)</h3>
+          <p class="boutique-info-physique">Quittez l'ordinateur et sortez dans la rue jusqu'à <strong>CYBER SHOP</strong> pour acheter vos protections en personne.</p>
+          <div id="liste-boutique" class="liste-boutique"></div>
+        </div>
+        <div class="dashboard-section">
+          <h3>Journal des événements</h3>
+          <div id="liste-journal"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ÉCRAN RÉSULTAT ===================== -->
+<section id="ecran-resultat" class="ecran" hidden>
+  <div class="resultat-carte">
+    <h1 id="resultat-statut">Victoire</h1>
+
+    <div id="resultat-score-bloc" class="resultat-score-bloc" hidden>
+      <div class="resultat-grade" id="resultat-grade">S</div>
+      <p><strong id="resultat-score">0</strong> points</p>
+    </div>
+    <p id="resultat-cause-defaite" class="resultat-cause-defaite" hidden></p>
+
+    <dl class="resultat-stats">
+      <div><dt>Expérience</dt><dd id="resultat-xp-final">0</dd></div>
+      <div><dt>Budget restant</dt><dd id="resultat-budget-final">0 €</dd></div>
+      <div><dt>Disponibilité</dt><dd id="resultat-disponibilite-finale">0</dd></div>
+      <div><dt>Intégrité</dt><dd id="resultat-integrite-finale">0</dd></div>
+      <div><dt>Confidentialité</dt><dd id="resultat-confidentialite-finale">0</dd></div>
+    </dl>
+
+    <h2>Bilan pédagogique</h2>
+    <div id="resultat-bilan-axes" class="resultat-bilan-axes"></div>
+
+    <div class="resultat-boutons">
+      <button type="button" id="btn-rejouer" class="bouton bouton--principal">Rejouer</button>
+      <button type="button" id="btn-accueil-resultat" class="bouton bouton--secondaire">Accueil</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ÉCRAN RÈGLES ===================== -->
+<section id="ecran-regles" class="ecran" hidden>
+  <div class="page-info">
+    <h1>Règles du jeu</h1>
+
+    <h2>Présentation</h2>
+    <p>Gardez les trois indicateurs au-dessus de zéro de 22 h à 6 h. Une nuit dure 30 minutes de jeu actif. Le repos anticipé demande 3 interventions la première nuit, 4 la deuxième, puis 5 par nuit. Dormez sur le canapé du bureau avec E. Après la troisième nuit, vous pouvez clôturer la campagne ou continuer.</p>
+    <h2>Terrain</h2>
+    <p>Parlez aux collègues de l’Office, en face des serveurs, puis visez les appareils indiqués avec E. Les dossiers du PC et les attaques arrivent à des moments aléatoires. Les urgences sont signalées par une tête de mort.</p>
+    <p>La porte vitrée du bureau mène à la ruelle. Traversez l’arche au fond pour trouver les trois serveurs de la Forêt des Cendres. Sélectionnez un outil avec T puis utilisez E sur une baie. Les pièces sont au Cyber Shop, les améliorations et tenues à l’Atelier 24. Guettez la lanterne près de la tente.</p>
+    <h2>La dimension des Cendres</h2>
+    <p>Les relais restent restaurés entre les nuits. Après le troisième, traversez le portail sous l’arche violette. L’horloge du bureau se fige. Dans le château, évitez les dalles rouges et les projectiles, puis visez le sceau de chaque porte avec E. R ramène à la forêt. Le Graal du sanctuaire vous réveille au bureau.</p>
+    <p>Maëlle tient une échoppe sur la droite à la sortie du bois. Clic gauche ou J enchaîne les coups. Tranchez les ronces, frappez les pièges actifs pour les suspendre et touchez deux fois un gardien pour le bannir. F déclenche une onde de choc, C active le pare-feu, V lance une ruée, X analyse les signatures. Les murs fissurés s’ouvrent avec E pendant un scan.</p>
+    <p>Chaque sceau ouvert sert de point de reprise. Après une erreur, vous revenez au début de la salle. Les ailes latérales abritent 18 fragments facultatifs. Lisez les runes des neuf miroirs de droite à gauche pour retrouver Maëlle. Elle peut ensuite vous ramener au dernier sceau.</p>
+    <p>La campagne est sauvegardée automatiquement. Dans la pause, choisissez « Exporter en JSON » pour en garder une copie portable. Jouer lance une nouvelle campagne après confirmation si une partie existe.</p>
+    <h2>Les trois passages</h2>
+    <p>Depuis la première nef de chaque étage, traversez l’aile est, puis ouest à l’étage suivant et enfin est au dernier. Derrière le fragment, un escalier mène à une coursive. Lisez les trois tablettes pour découvrir les indices du dernier administrateur.</p>
+    <p>Au sud, allumez les neuf nœuds. Au centre, la clé ouvre l’arène. L foudroie le gardien, F l’étourdit et C renvoie son onde. Au nord, le relais permet de résoudre à distance les deux premiers sceaux de l’étage. Évitez le cercle du Noyé, la croix de la Pendulière et les racines qui surgissent à votre dernière position. Les grilles s’ouvrent à mesure que vous progressez. Le chemin par les nefs reste accessible.</p>
+    <p>I ouvre le journal. H dépense un kit de soin, ou une capsule de froid en maintenance thermique. B active une protection temporaire. Cherchez les réserves à l’Atelier 24 ou chez Maëlle.</p>
+    <p>F6 sauvegarde immédiatement. Avec P, vous pouvez créer trois points indépendants. Chargez-les depuis le lobby. La réinitialisation complète efface les données locales du jeu après confirmation.</p>
+    <h2>Commandes</h2>
+    <p>ZQSD, WASD ou flèches pour marcher, Maj pour courir, E pour interagir, T pour changer d’outil, P pour la pause, Échap pour fermer une fenêtre. Espace passe une découverte. G lance ou interrompt l’emote favorite. Les touches 1 à 6 déclenchent les six gestes.</p>
+    <button type="button" id="btn-retour-regles" class="bouton bouton--secondaire">Retour</button>
+  </div>
+</section>
+
+<!-- ===================== ÉCRAN LEXIQUE ===================== -->
+<section id="ecran-lexique" class="ecran" hidden>
+  <div class="page-info">
+    <h1>Lexique</h1>
+    <div class="champ">
+      <label for="lexique-recherche">Rechercher un terme</label>
+      <input type="search" id="lexique-recherche" placeholder="Exemple : chiffrement">
+    </div>
+    <div id="liste-lexique" class="lexique-contenu"></div>
+    <button type="button" id="btn-retour-lexique" class="bouton bouton--secondaire">Retour</button>
+  </div>
+</section>
+
+<!-- ===================== MODALE DE CONFIRMATION ===================== -->
+<div id="modal-confirmation" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-confirmation-texte">
+  <div class="modal-carte">
+    <p id="modal-confirmation-texte">Confirmer l'action ?</p>
+    <div class="modal-boutons">
+      <button type="button" id="modal-confirmation-annuler" class="bouton bouton--secondaire">Annuler</button>
+      <button type="button" id="modal-confirmation-confirmer" class="bouton bouton--danger">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three/three.min.js" defer></script>
+<script src="vendor/three/GLTFLoader.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/data.js" defer></script>
+<script src="js/engine.js" defer></script>
+<script src="js/audio.js" defer></script>
+<script src="js/models.js" defer></script>
+<script src="js/camera.js" defer></script>
+<script src="js/world.js" defer></script>
+<script src="js/player.js" defer></script>
+<script src="js/interactions.js" defer></script>
+<script src="js/blackHatAttack.js" defer></script>
+<script src="js/serverRepair.js" defer></script>
+<script src="js/eventManager.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/wardrobe.js" defer></script>
+<script src="js/display.js" defer></script>
+<script src="js/field.js" defer></script>
+<script src="js/district.js" defer></script>
+<script src="js/direction.js" defer></script>
+<script src="js/annex.js" defer></script>
+<script src="js/expedition.js" defer></script>
+<script src="js/nights.js" defer></script>
+<script src="js/shift.js" defer></script>
+<script src="js/wilds.js" defer></script>
+<script src="js/soundscape.js" defer></script>
+<script src="js/trials.js" defer></script>
+<script src="js/surfaces.js" defer></script>
+<script src="js/optics.js" defer></script>
+<script src="js/finish.js" defer></script>
+<script src="js/fittings.js" defer></script>
+<script src="js/floors.js" defer></script>
+<script src="js/premises.js" defer></script>
+<script src="js/quartier.js" defer></script>
+<script src="js/spectres.js" defer></script>
+<script src="js/watch.js" defer></script>
+<script src="js/locker.js" defer></script>
+<script src="js/regalia.js" defer></script>
+<script src="js/trader.js" defer></script>
+<script src="js/vaults.js" defer></script>
+<script src="js/interior.js" defer></script>
+<script src="js/combat.js" defer></script>
+<script src="js/masonry.js" defer></script>
+<script src="js/wardens.js" defer></script>
+<script src="js/galleries.js" defer></script>
+<script src="js/citadel.js" defer></script>
+<script src="js/score.js" defer></script>
+<script src="js/awakening.js" defer></script>
+<script src="js/realm.js" defer></script>
+<script src="js/save.js" defer></script>
+<script src="js/main.js" defer></script>
+</body>
+</html>

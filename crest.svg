@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="178" viewBox="0 0 520 178" preserveAspectRatio="xMidYMax slice">
+ <defs>
+  <radialGradient id="sky" cx="70%" cy="80%" r="80%"><stop stop-color="#b76475"/><stop offset=".46" stop-color="#524265"/><stop offset=".8" stop-color="#202842"/><stop offset="1" stop-color="#131e31"/></radialGradient>
+  <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#0d1626" stop-opacity="0"/><stop offset="1" stop-color="#101927"/></linearGradient>
+  <linearGradient id="moon" x2=".2" y2="1"><stop stop-color="#ffdfae"/><stop offset="1" stop-color="#fb988d"/></linearGradient>
+  <path id="pine" d="M0 0 -7 17 -4 16 -11 31 -6 29 -15 43 -2 41 -2 50 2 50 2 41 15 43 6 29 11 31 4 16 7 17Z"/>
+  <g id="spire">
+   <path fill="#16182d" d="M-9 31V100H9V31L13 33 0 0 -13 33Z"/><path d="M0 1 11 32 0 29Z" fill="#28243c"/>
+   <path stroke="#eda96c" d="M-3.5 39v6M.5 39v6M4 39v6M-3 54v4M3 54v4" stroke-width="1.6"/>
+   <path stroke="#1b1b2c" fill="#b55563" d="M0 0V-10l13 2-13 3"/>
+  </g>
+ </defs>
+ <rect width="520" height="178" fill="url(#sky)"/>
+ <circle cx="358" cy="93" r="52" fill="url(#moon)"/>
+ <circle cx="358" cy="93" r="58" stroke="#fdc2a8" stroke-opacity=".38" stroke-width=".6" fill="none"/>
+ <path fill="#36314e" d="M0 34 71 81 110 67 156 112 209 78 252 107 286 91 347 134 440 83 464 97 520 40V178H0Z"/>
+ <path fill="#28243d" d="M0 82 56 77 103 104 154 97 210 128 257 118 308 131 385 97 407 109 480 65 520 74V178H0Z"/>
+ <g fill="#f3ceb5"><circle cx="67" cy="26" r="1.1"/><circle cx="136" cy="46" r=".7"/><circle cx="234" cy="25" r=".9"/><circle cx="269" cy="78" r="1"/><circle cx="385" cy="18" r=".9"/><circle cx="482" cy="33" r=".9"/><circle cx="447" cy="48" r=".7"/><circle cx="207" cy="67" r=".9"/><circle cx="324" cy="22" r=".75"/></g>
+ <path stroke="#ffe0bf" stroke-opacity=".34" d="M110 31 202 8M421 29 460 19"/>
+ <use href="#spire" transform="translate(321 49) scale(.93)"/><use href="#spire" transform="translate(353 27) scale(1.34)"/><use href="#spire" transform="translate(373 52) scale(1.09)"/><use href="#spire" transform="translate(393 74) scale(.72)"/><use href="#spire" transform="translate(298 75) scale(.81)"/>
+ <path d="M295 149V111H321V98H337L354 74 371 98H383V108H399V154Z" fill="#17172d"/>
+ <use href="#spire" transform="translate(332 75) scale(.71)"/><use href="#spire" transform="translate(373 75) scale(.71)"/>
+ <circle cx="354" cy="107" r="6" stroke="#ffaa77" stroke-width="1.5" fill="#4a2d42"/>
+ <path d="M354 100V114M347 107H361M348 148V129Q348 122 354 118Q360 122 360 129V148" stroke="#ffc28e" fill="#f79766"/>
+ <path fill="#13192e" d="M0 86 110 127 183 122 258 145 318 127 360 143 447 124 520 67V178H0Z"/>
+ <g fill="#0e1626"><use href="#pine" transform="translate(15 31) scale(2.6)"/><use href="#pine" transform="translate(52 78) scale(1.7)"/><use href="#pine" transform="translate(82 99) scale(1.24)"/><use href="#pine" transform="translate(112 115)"/><use href="#pine" transform="translate(240 118) scale(1.2)"/><use href="#pine" transform="translate(278 99) scale(1.4)"/><use href="#pine" transform="translate(409 99) scale(1.5)"/><use href="#pine" transform="translate(446 69) scale(2.3)"/><use href="#pine" transform="translate(477 91) scale(1.8)"/><use href="#pine" transform="translate(506 30) scale(3.2)"/></g>
+ <rect y="112" width="520" height="66" fill="url(#mist)"/>
+</svg>
